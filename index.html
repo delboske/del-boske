@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Del Boske — Contabilidad</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Ribes:wght@400;700&family=Averia+Libre:ital,wght@0,300;0,400;0,700;1,400&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --vino: #6B1F2A;
+      --vino-dark: #4A1219;
+      --vino-light: #8B2E3C;
+      --beige: #F2EAD3;
+      --beige-dark: #E0D0B0;
+      --beige-light: #FAF6EC;
+      --cafe: #6B3E26;
+      --cafe-light: #8B5E3C;
+      --cafe-dark: #4A2A18;
+      --gold: #C9A96E;
+      --gold-light: #E8C990;
+      --text-dark: #2A1810;
+      --text-mid: #5A3A28;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Barlow', sans-serif; background: var(--beige); color: var(--text-dark); min-height: 100vh; }
+    h1, h2, h3, .serif { font-family: 'Ribes', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--beige-dark); }
+    ::-webkit-scrollbar-thumb { background: var(--vino-light); border-radius: 3px; }
+
+    .app-header {
+      background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 50%, var(--cafe) 100%);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 20px rgba(74,18,25,0.4);
+    }
+    .logo-text { color: var(--gold-light); letter-spacing: 0.1em; font-size: 2rem; font-weight: 400; font-family: 'Ribes', sans-serif; }
+    .logo-sub { color: var(--beige-dark); font-family: 'Barlow', sans-serif; font-size: 0.65rem; letter-spacing: 0.4em; text-transform: uppercase; margin-top: 2px; }
+    .header-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+    .header-date { color: var(--gold); font-size: 0.75rem; letter-spacing: 0.15em; }
+    .sync-badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.6rem;
+      letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+      cursor: pointer;
+    }
+    .sync-badge.conectado { background: rgba(76,175,120,0.2); color: #a8d5b8; border: 1px solid rgba(76,175,120,0.3); }
+    .sync-badge.sincronizando { background: rgba(201,169,110,0.2); color: var(--gold-light); border: 1px solid rgba(201,169,110,0.3); }
+    .sync-badge.error { background: rgba(139,46,60,0.3); color: #e8a8b0; border: 1px solid rgba(139,46,60,0.4); }
+    .sync-badge.sin-config { background: rgba(90,58,40,0.3); color: var(--beige-dark); border: 1px solid rgba(90,58,40,0.4); }
+    .pulse { animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .nav-tabs { background: var(--vino-dark); display: flex; gap: 0; padding: 0 2rem; border-bottom: 1px solid var(--cafe); }
+    .nav-tab { padding: 0.85rem 1.5rem; cursor: pointer; color: var(--beige-dark); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; border-bottom: 3px solid transparent; transition: all 0.25s; font-weight: 500; }
+    .nav-tab:hover { color: var(--gold-light); border-bottom-color: var(--gold); }
+    .nav-tab.active { color: var(--gold-light); border-bottom-color: var(--gold); background: rgba(201,169,110,0.08); }
+
+    .main-content { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    .card { background: var(--beige-light); border: 1px solid var(--beige-dark); border-radius: 2px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(107,31,42,0.08); }
+    .card-title { font-family: 'Averia Libre', cursive; font-size: 1.3rem; color: var(--vino); letter-spacing: 0.05em; border-bottom: 1px solid var(--beige-dark); padding-bottom: 0.75rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+    .card-title::before { content: ''; display: inline-block; width: 3px; height: 1.2rem; background: var(--gold); }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .summary-card { padding: 1.25rem 1.5rem; border-radius: 2px; position: relative; overflow: hidden; }
+    .summary-card::after { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+    .summary-card.ingreso { background: linear-gradient(135deg, #1a3a2a 0%, #1f4a33 100%); color: #a8d5b8; }
+    .summary-card.ingreso::after { background: #4caf78; }
+    .summary-card.gasto { background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 100%); color: #e8a8b0; }
+    .summary-card.gasto::after { background: var(--gold); }
+    .summary-card.prestamo-r { background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe) 100%); color: #d4b896; }
+    .summary-card.prestamo-r::after { background: var(--gold-light); }
+    .summary-card.prestamo-o { background: linear-gradient(135deg, #1a2a3a 0%, #1f3a4a 100%); color: #96b8d4; }
+    .summary-card.prestamo-o::after { background: #5a9abf; }
+    .summary-card.saldo { background: linear-gradient(135deg, #2a1a3a 0%, #3a2a4a 100%); color: #c8a8e8; }
+    .summary-card.saldo::after { background: #9c6abf; }
+    .summary-label { font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.8; margin-bottom: 0.4rem; }
+    .summary-amount { font-family: 'Ribes', sans-serif; font-size: 1.6rem; font-weight: 600; line-height: 1; }
+    .summary-sub { font-size: 0.65rem; opacity: 0.65; margin-top: 0.3rem; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-label { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--vino); font-weight: 600; }
+    .form-input, .form-select, .form-textarea { padding: 0.65rem 0.85rem; border: 1px solid var(--beige-dark); border-radius: 2px; background: white; color: var(--text-dark); font-family: 'Barlow', sans-serif; font-size: 0.85rem; transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--vino-light); box-shadow: 0 0 0 3px rgba(107,31,42,0.1); }
+    .form-textarea { resize: vertical; min-height: 70px; }
+
+    .btn { padding: 0.7rem 1.5rem; border: none; border-radius: 2px; cursor: pointer; font-family: 'Barlow', sans-serif; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; transition: all 0.25s; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--vino) 0%, var(--vino-dark) 100%); color: var(--gold-light); box-shadow: 0 3px 12px rgba(107,31,42,0.35); }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(107,31,42,0.5); transform: translateY(-1px); }
+    .btn-secondary { background: transparent; color: var(--vino); border: 1px solid var(--vino); }
+    .btn-secondary:hover:not(:disabled) { background: var(--vino); color: var(--gold-light); }
+    .btn-ghost { background: transparent; color: var(--text-mid); border: 1px solid var(--beige-dark); font-size: 0.65rem; }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--vino-light); color: var(--vino); }
+    .btn-danger { background: #8B1A1A; color: #ffcccc; font-size: 0.6rem; padding: 0.3rem 0.6rem; }
+    .btn-danger:hover:not(:disabled) { background: #6B0A0A; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 2px; border: 1px solid var(--beige-dark); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: linear-gradient(135deg, var(--vino-dark) 0%, var(--vino) 100%); }
+    thead th { padding: 0.85rem 1rem; text-align: left; color: var(--gold-light); font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; font-weight: 600; }
+    tbody tr { border-bottom: 1px solid var(--beige-dark); transition: background 0.15s; }
+    tbody tr:hover { background: rgba(107,31,42,0.04); }
+    tbody td { padding: 0.75rem 1rem; font-size: 0.82rem; color: var(--text-dark); }
+    .row-ingreso td:first-child { border-left: 3px solid #4caf78; }
+    .row-gasto td:first-child { border-left: 3px solid var(--vino-light); }
+    .row-prestamo_recibido td:first-child { border-left: 3px solid var(--gold); }
+    .row-prestamo_otorgado td:first-child { border-left: 3px solid #5a9abf; }
+
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+    .badge-ingreso { background: #e8f5ed; color: #1a5c30; border: 1px solid #a8d5b8; }
+    .badge-gasto { background: #f5e8ea; color: var(--vino-dark); border: 1px solid #e8b0b8; }
+    .badge-prestamo_recibido { background: #f5f0e0; color: var(--cafe-dark); border: 1px solid var(--gold); }
+    .badge-prestamo_otorgado { background: #e8f0f5; color: #1a3a5c; border: 1px solid #96b8d4; }
+
+    .amount-ingreso { color: #1a5c30; font-weight: 600; font-family: 'Ribes', sans-serif; font-size: 1rem; }
+    .amount-gasto { color: var(--vino); font-weight: 600; font-family: 'Ribes', sans-serif; font-size: 1rem; }
+    .amount-prestamo_recibido { color: var(--cafe); font-weight: 600; font-family: 'Ribes', sans-serif; font-size: 1rem; }
+    .amount-prestamo_otorgado { color: #1a3a5c; font-weight: 600; font-family: 'Ribes', sans-serif; font-size: 1rem; }
+
+    .filters-bar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 1.25rem; }
+    .filter-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .filter-label { font-size: 0.58rem; letter-spacing: 0.2em; color: var(--vino); font-weight: 600; text-transform: uppercase; }
+    .filter-select, .filter-input { padding: 0.5rem 0.75rem; border: 1px solid var(--beige-dark); border-radius: 2px; background: white; color: var(--text-dark); font-size: 0.78rem; font-family: 'Barlow', sans-serif; outline: none; min-width: 140px; }
+    .filter-select:focus, .filter-input:focus { border-color: var(--vino-light); }
+
+    .progress-bar-track { background: var(--beige-dark); border-radius: 20px; height: 8px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 20px; transition: width 0.5s ease; }
+
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 0.85rem 1.5rem; background: var(--vino-dark); color: var(--gold-light); border-left: 4px solid var(--gold); border-radius: 2px; font-size: 0.8rem; box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 1000; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-mid); opacity: 0.6; }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .empty-state p { font-size: 0.85rem; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(42,24,16,0.7); display: flex; align-items: center; justify-content: center; z-index: 500; backdrop-filter: blur(3px); }
+    .modal-box { background: var(--beige-light); border: 1px solid var(--beige-dark); border-radius: 2px; padding: 2rem; max-width: 520px; width: 90%; box-shadow: 0 20px 60px rgba(42,24,16,0.4); }
+    .modal-title { font-family: 'Averia Libre', cursive; font-size: 1.4rem; color: var(--vino); margin-bottom: 1rem; }
+    .modal-body { font-size: 0.85rem; color: var(--text-mid); line-height: 1.6; margin-bottom: 1.5rem; }
+    .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; }
+
+    /* Setup screen */
+    .setup-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--vino-dark) 0%, var(--cafe-dark) 100%); padding: 2rem; }
+    .setup-box { background: var(--beige-light); border-radius: 4px; padding: 2.5rem; max-width: 560px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+    .setup-logo { font-family: 'Ribes', sans-serif; font-size: 2.5rem; color: var(--vino); margin-bottom: 0.25rem; }
+    .setup-subtitle { font-family: 'Averia Libre', cursive; font-size: 1.1rem; color: var(--cafe); margin-bottom: 2rem; }
+    .setup-step { display: flex; gap: 1rem; margin-bottom: 1.25rem; align-items: flex-start; }
+    .step-num { background: var(--vino); color: var(--gold-light); width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+    .step-text { font-size: 0.85rem; color: var(--text-mid); line-height: 1.6; }
+    .step-text strong { color: var(--text-dark); }
+    .step-text code { background: var(--beige-dark); padding: 0.1rem 0.4rem; border-radius: 2px; font-size: 0.8rem; font-family: monospace; }
+
+    .loading-overlay { position: fixed; inset: 0; background: rgba(242,234,211,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 400; backdrop-filter: blur(2px); }
+    .spinner { width: 40px; height: 40px; border: 3px solid var(--beige-dark); border-top-color: var(--vino); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 640px) {
+      .main-content { padding: 1rem; }
+      .app-header { padding: 1rem; }
+      .nav-tabs { padding: 0 1rem; overflow-x: auto; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+const CATEGORIAS = [
+  'Equipos y hardware','Software y licencias','Insumos y materiales',
+  'Empaques y empaquetado','Tecnología','Servicios y arriendo',
+  'Marketing y publicidad','Transporte y logística','Otros gastos',
+];
+const TIPO_META = {
+  ingreso: { label: 'Ingreso', emoji: '💰', badge: 'badge-ingreso', amount: 'amount-ingreso' },
+  gasto: { label: 'Gasto / Inversión', emoji: '📤', badge: 'badge-gasto', amount: 'amount-gasto' },
+  prestamo_recibido: { label: 'Préstamo recibido', emoji: '🤝', badge: 'badge-prestamo_recibido', amount: 'amount-prestamo_recibido' },
+  prestamo_otorgado: { label: 'Préstamo otorgado', emoji: '💸', badge: 'badge-prestamo_otorgado', amount: 'amount-prestamo_otorgado' },
+};
+const CAT_COLORS = ['#6B1F2A','#8B2E3C','#C9A96E','#6B3E26','#8B5E3C','#4A1219','#A0522D','#D4A96E','#5A3A28','#9C6A4A'];
+const URL_KEY   = 'delboske_script_url';
+const CACHE_KEY = 'delboske_cache_v2';
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const formatCOP = n => new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0,maximumFractionDigits:0}).format(n||0);
+const today = () => new Date().toISOString().slice(0,10);
+const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const loadCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || []; } catch { return []; } };
+const saveCache = arr => localStorage.setItem(CACHE_KEY, JSON.stringify(arr));
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+async function api(scriptUrl, params) {
+  const url = scriptUrl + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Error desconocido');
+  return json;
+}
+
+async function fetchAll(scriptUrl) {
+  const r = await api(scriptUrl, { action: 'get' });
+  return r.data.map(m => ({
+    ...m,
+    monto: parseFloat(m.monto) || 0,
+    aportantes: m.aportantes ? m.aportantes.toString().split(', ').filter(Boolean) : [],
+  }));
+}
+async function saveOne(scriptUrl, m) {
+  // Serializar aportantes como string para el Sheet
+  const payload = { ...m, aportantes: Array.isArray(m.aportantes) ? m.aportantes.join(', ') : (m.aportantes || '') };
+  await api(scriptUrl, { action: 'save', data: encodeURIComponent(JSON.stringify(payload)) });
+}
+async function deleteOne(scriptUrl, id) {
+  await api(scriptUrl, { action: 'delete', id });
+}
+async function importAll(scriptUrl, movimientos) {
+  const r = await api(scriptUrl, { action: 'import', data: encodeURIComponent(JSON.stringify(movimientos)) });
+  return r.count;
+}
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, []);
+  return <div className="toast">{msg}</div>;
+}
+
+// ─── Confirm Modal ────────────────────────────────────────────────────────────
+function ConfirmModal({ msg, onConfirm, onCancel }) {
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div className="modal-box" onClick={e => e.stopPropagation()}>
+        <div className="modal-title">Confirmar acción</div>
+        <div className="modal-body">{msg}</div>
+        <div className="modal-actions">
+          <button className="btn btn-ghost" onClick={onCancel}>Cancelar</button>
+          <button className="btn btn-primary" onClick={onConfirm}>Confirmar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Setup Screen ─────────────────────────────────────────────────────────────
+function SetupScreen({ onSave }) {
+  const [url, setUrl] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [err, setErr] = useState('');
+
+  const handleTest = async () => {
+    if (!url.trim()) return setErr('Pega la URL del Web App primero.');
+    setTesting(true); setErr('');
+    try {
+      await fetchAll(url.trim());
+      onSave(url.trim());
+    } catch(e) {
+      setErr('No se pudo conectar. Verifica que la URL sea correcta y que el script esté publicado como "Cualquier persona".');
+    } finally { setTesting(false); }
+  };
+
+  return (
+    <div className="setup-screen">
+      <div className="setup-box">
+        <div className="setup-logo">Del Boske</div>
+        <div className="setup-subtitle">Conectar con Google Sheets</div>
+
+        <p style={{fontSize:'0.82rem',color:'var(--text-mid)',marginBottom:'1.5rem',lineHeight:1.7}}>
+          Sigue estos pasos una sola vez para conectar la app a tu Google Drive. Los datos quedarán en una hoja de cálculo tuya, accesible desde cualquier dispositivo.
+        </p>
+
+        <div className="setup-step">
+          <div className="step-num">1</div>
+          <div className="step-text">Ve a <strong>sheets.google.com</strong> y crea una hoja nueva. Ponle el nombre que quieras, por ejemplo <strong>"Del Boske Contabilidad"</strong>.</div>
+        </div>
+        <div className="setup-step">
+          <div className="step-num">2</div>
+          <div className="step-text">En el menú de la hoja, ve a <strong>Extensiones → Apps Script</strong>. Se abre el editor de código.</div>
+        </div>
+        <div className="setup-step">
+          <div className="step-num">3</div>
+          <div className="step-text">Borra todo el código que viene por defecto. Abre el archivo <code>apps-script-codigo.gs</code> que está en tu carpeta Del Boske, copia todo su contenido y pégalo en el editor. Guarda con <strong>Ctrl+S</strong>.</div>
+        </div>
+        <div className="setup-step">
+          <div className="step-num">4</div>
+          <div className="step-text">Haz clic en <strong>Implementar → Nueva implementación</strong>. Tipo: <strong>Aplicación web</strong>. En "Quién tiene acceso" selecciona <strong>Cualquier persona</strong>. Haz clic en <strong>Implementar</strong> y autoriza cuando te lo pida.</div>
+        </div>
+        <div className="setup-step">
+          <div className="step-num">5</div>
+          <div className="step-text">Copia la <strong>URL de la aplicación web</strong> que aparece y pégala aquí abajo.</div>
+        </div>
+
+        <div className="form-group" style={{marginTop:'1.5rem',marginBottom:'0.75rem'}}>
+          <label className="form-label">URL del Web App</label>
+          <input
+            className="form-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+            style={{fontFamily:'monospace',fontSize:'0.78rem'}}
+          />
+        </div>
+
+        {err && <div style={{color:'var(--vino)',fontSize:'0.8rem',marginBottom:'0.75rem',padding:'0.5rem 0.75rem',background:'#f5e8ea',borderLeft:'3px solid var(--vino)',borderRadius:2}}>{err}</div>}
+
+        <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}} onClick={handleTest} disabled={testing}>
+          {testing ? '⏳ Verificando conexión...' : '✓ Conectar y continuar'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Summary Cards ────────────────────────────────────────────────────────────
+function SummaryCards({ movimientos }) {
+  const totalIngreso  = movimientos.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+m.monto,0);
+  const totalGasto    = movimientos.filter(m=>m.tipo==='gasto').reduce((s,m)=>s+m.monto,0);
+  const totalPrestRec = movimientos.filter(m=>m.tipo==='prestamo_recibido').reduce((s,m)=>s+m.monto,0);
+  const totalPrestOtg = movimientos.filter(m=>m.tipo==='prestamo_otorgado').reduce((s,m)=>s+m.monto,0);
+  const capitalTotal  = totalIngreso + totalPrestRec;
+  const pctPrestamo   = capitalTotal > 0 ? (totalPrestRec / capitalTotal * 100).toFixed(1) : 0;
+  const saldoNeto     = totalIngreso + totalPrestRec - totalGasto - totalPrestOtg;
+
+  return (
+    <div>
+      <div className="summary-grid">
+        <div className="summary-card ingreso">
+          <div className="summary-label">💰 Total ingresos</div>
+          <div className="summary-amount">{formatCOP(totalIngreso)}</div>
+          <div className="summary-sub">{movimientos.filter(m=>m.tipo==='ingreso').length} movimientos</div>
+        </div>
+        <div className="summary-card gasto">
+          <div className="summary-label">📤 Total gastos</div>
+          <div className="summary-amount">{formatCOP(totalGasto)}</div>
+          <div className="summary-sub">{movimientos.filter(m=>m.tipo==='gasto').length} movimientos</div>
+        </div>
+        <div className="summary-card prestamo-r">
+          <div className="summary-label">🤝 Préstamos recibidos</div>
+          <div className="summary-amount">{formatCOP(totalPrestRec)}</div>
+          <div className="summary-sub">{movimientos.filter(m=>m.tipo==='prestamo_recibido').length} préstamos</div>
+        </div>
+        <div className="summary-card prestamo-o">
+          <div className="summary-label">💸 Préstamos otorgados</div>
+          <div className="summary-amount">{formatCOP(totalPrestOtg)}</div>
+          <div className="summary-sub">{movimientos.filter(m=>m.tipo==='prestamo_otorgado').length} préstamos</div>
+        </div>
+        <div className="summary-card saldo">
+          <div className="summary-label">⚖️ Saldo neto real</div>
+          <div className="summary-amount" style={{color: saldoNeto>=0?'#c8e8a8':'#e8a8a8'}}>{formatCOP(saldoNeto)}</div>
+          <div className="summary-sub">{saldoNeto>=0?'Positivo ✓':'Negativo ⚠'}</div>
+        </div>
+      </div>
+      <div className="card" style={{marginBottom:'1.5rem'}}>
+        <div className="card-title">Origen del capital</div>
+        <div style={{display:'flex',justifyContent:'space-between',marginBottom:'0.5rem',fontSize:'0.75rem',color:'var(--text-mid)'}}>
+          <span>Capital propio: {formatCOP(totalIngreso)} ({capitalTotal>0?(100-parseFloat(pctPrestamo)).toFixed(1):0}%)</span>
+          <span>Préstamos: {formatCOP(totalPrestRec)} ({pctPrestamo}%)</span>
+        </div>
+        <div className="progress-bar-track">
+          <div className="progress-bar-fill" style={{width:`${100-parseFloat(pctPrestamo)}%`,background:'linear-gradient(90deg,#1a5c30,#4caf78)'}}/>
+        </div>
+        <div style={{display:'flex',gap:'1.5rem',marginTop:'0.75rem',fontSize:'0.7rem'}}>
+          <span style={{display:'flex',alignItems:'center',gap:'0.4rem'}}><span style={{width:10,height:10,background:'#4caf78',borderRadius:'50%',display:'inline-block'}}/>Capital propio</span>
+          <span style={{display:'flex',alignItems:'center',gap:'0.4rem'}}><span style={{width:10,height:10,background:'var(--beige-dark)',borderRadius:'50%',display:'inline-block',border:'1px solid var(--cafe)'}}/>Capital prestado</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Charts ───────────────────────────────────────────────────────────────────
+function GastosPorCategoria({ movimientos }) {
+  const canvasRef = useRef(null); const chartRef = useRef(null);
+  const gastos = movimientos.filter(m=>m.tipo==='gasto');
+  const bycat = {}; gastos.forEach(m=>{ bycat[m.categoria]=(bycat[m.categoria]||0)+m.monto; });
+  const cats = Object.keys(bycat).sort((a,b)=>bycat[b]-bycat[a]);
+  useEffect(()=>{
+    if(!canvasRef.current||cats.length===0) return;
+    if(chartRef.current) chartRef.current.destroy();
+    chartRef.current = new Chart(canvasRef.current,{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>bycat[c]),backgroundColor:CAT_COLORS.slice(0,cats.length),borderColor:'#F2EAD3',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${formatCOP(ctx.parsed)} (${((ctx.parsed/gastos.reduce((s,m)=>s+m.monto,0))*100).toFixed(1)}%)`},backgroundColor:'#4A1219',titleColor:'#E8C990',bodyColor:'#F2EAD3',padding:12,cornerRadius:2}}}});
+    return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+  },[JSON.stringify(bycat)]);
+  if(cats.length===0) return <div className="card"><div className="card-title">Distribución de gastos</div><div className="empty-state"><div className="icon">📊</div><p>Sin gastos aún.</p></div></div>;
+  return (
+    <div className="card">
+      <div className="card-title">Distribución de gastos</div>
+      <div style={{display:'flex',gap:'1.5rem',alignItems:'center',flexWrap:'wrap'}}>
+        <div style={{height:200,width:200,flexShrink:0}}><canvas ref={canvasRef}/></div>
+        <div style={{flex:1,minWidth:160}}>
+          {cats.map((c,i)=>(
+            <div key={c} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'0.3rem 0',borderBottom:'1px solid var(--beige-dark)',gap:'0.5rem'}}>
+              <span style={{display:'flex',alignItems:'center',gap:'0.5rem',fontSize:'0.75rem',color:'var(--text-mid)'}}><span style={{width:8,height:8,borderRadius:'50%',background:CAT_COLORS[i],flexShrink:0}}/>{c}</span>
+              <span style={{fontSize:'0.8rem',fontFamily:'Ribes',color:'var(--vino)',fontWeight:600}}>{formatCOP(bycat[c])}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TendenciaMensual({ movimientos }) {
+  const canvasRef = useRef(null); const chartRef = useRef(null);
+  const months = {}; movimientos.forEach(m=>{ const k=m.fecha.slice(0,7); if(!months[k]) months[k]={ingreso:0,gasto:0}; if(m.tipo==='ingreso') months[k].ingreso+=m.monto; if(m.tipo==='gasto') months[k].gasto+=m.monto; });
+  const labels = Object.keys(months).sort();
+  useEffect(()=>{
+    if(!canvasRef.current||labels.length===0) return;
+    if(chartRef.current) chartRef.current.destroy();
+    chartRef.current = new Chart(canvasRef.current,{type:'bar',data:{labels:labels.map(l=>{const[y,m]=l.split('-');return new Date(y,m-1).toLocaleDateString('es-CO',{month:'short',year:'2-digit'});}),datasets:[{label:'Ingresos',data:labels.map(l=>months[l].ingreso),backgroundColor:'#4caf78aa',borderColor:'#4caf78',borderWidth:2,borderRadius:2},{label:'Gastos',data:labels.map(l=>months[l].gasto),backgroundColor:'#8B2E3Caa',borderColor:'#8B2E3C',borderWidth:2,borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#5A3A28',font:{family:'Barlow',size:10},boxWidth:12}},tooltip:{callbacks:{label:ctx=>` ${formatCOP(ctx.parsed.y)}`},backgroundColor:'#4A1219',titleColor:'#E8C990',bodyColor:'#F2EAD3',padding:12,cornerRadius:2}},scales:{x:{ticks:{color:'#5A3A28',font:{size:10}},grid:{color:'#E0D0B0'}},y:{ticks:{color:'#5A3A28',font:{size:9},callback:v=>'$'+(v>=1e6?`${v/1e6}M`:v>=1e3?`${v/1e3}K`:v)},grid:{color:'#E0D0B0'}}}}});
+    return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+  },[JSON.stringify(months)]);
+  if(labels.length===0) return <div className="card"><div className="card-title">Tendencia mensual</div><div className="empty-state"><div className="icon">📈</div><p>Sin datos suficientes.</p></div></div>;
+  return <div className="card"><div className="card-title">Tendencia mensual</div><div style={{height:220}}><canvas ref={canvasRef}/></div></div>;
+}
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+const FRECUENCIAS = ['Única vez','Semanal','Quincenal','Mensual','Anual'];
+const APORTANTES_OPC = ['Nicolás','Mariana','Negocio (reinversión)','Tercero'];
+
+const emptyForm = {tipo:'ingreso',categoria:'',descripcion:'',monto:'',fecha:today(),prestamista:'',condiciones:'',notas:'',tipoGasto:'',frecuencia:'',aportantes:[],terceroNombre:''};
+
+function FormMovimiento({ onSave, editData, onCancelEdit, saving }) {
+  const [form, setForm] = useState(editData||emptyForm);
+  const [error, setError] = useState('');
+  useEffect(()=>{ if(editData) setForm(editData); },[editData]);
+  const set = (k,v) => setForm(f=>({...f,[k]:v}));
+  const needsCat   = form.tipo==='gasto';
+  const needsPrest = form.tipo==='prestamo_recibido'||form.tipo==='prestamo_otorgado';
+  const needsGastoExtra = form.tipo==='gasto';
+
+  const toggleAportante = (a) => {
+    const list = Array.isArray(form.aportantes) ? form.aportantes : [];
+    set('aportantes', list.includes(a) ? list.filter(x=>x!==a) : [...list, a]);
+  };
+  const handleSubmit = e => {
+    e.preventDefault();
+    if(!form.descripcion.trim()) return setError('La descripción es obligatoria.');
+    if(!form.monto||isNaN(form.monto)||parseFloat(form.monto)<=0) return setError('El monto debe ser un número positivo.');
+    if(needsCat&&!form.categoria) return setError('Selecciona una categoría.');
+    if(!form.fecha) return setError('La fecha es obligatoria.');
+    setError('');
+    onSave({...form,monto:parseFloat(form.monto),id:form.id||genId(),creadoEn:form.creadoEn||new Date().toISOString()});
+    if(!editData) setForm(emptyForm);
+  };
+  return (
+    <div className="card" style={{marginBottom:'1.5rem'}}>
+      <div className="card-title">{editData?'Editar movimiento':'Registrar movimiento'}</div>
+      <form onSubmit={handleSubmit}>
+        <div className="form-grid" style={{marginBottom:'1rem'}}>
+          <div className="form-group">
+            <label className="form-label">Tipo de movimiento</label>
+            <select className="form-select" value={form.tipo} onChange={e=>set('tipo',e.target.value)}>
+              {Object.entries(TIPO_META).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}
+            </select>
+          </div>
+          {needsCat&&<div className="form-group"><label className="form-label">Categoría</label><select className="form-select" value={form.categoria} onChange={e=>set('categoria',e.target.value)}><option value="">— Selecciona —</option>{CATEGORIAS.map(c=><option key={c} value={c}>{c}</option>)}</select></div>}
+          {needsCat&&<div className="form-group"><label className="form-label">Tipo de gasto</label><select className="form-select" value={form.tipoGasto} onChange={e=>set('tipoGasto',e.target.value)}><option value="">— Selecciona —</option><option value="Fijo">🔁 Fijo</option><option value="Variable">🔀 Variable</option></select></div>}
+          {needsCat&&<div className="form-group"><label className="form-label">Frecuencia</label><select className="form-select" value={form.frecuencia} onChange={e=>set('frecuencia',e.target.value)}><option value="">— Selecciona —</option>{FRECUENCIAS.map(f=><option key={f} value={f}>{f}</option>)}</select></div>}
+          {needsPrest&&<div className="form-group"><label className="form-label">{form.tipo==='prestamo_recibido'?'Prestamista':'Prestatario'}</label><input className="form-input" placeholder="Nombre / entidad" value={form.prestamista} onChange={e=>set('prestamista',e.target.value)}/></div>}
+          <div className="form-group"><label className="form-label">Descripción *</label><input className="form-input" placeholder="Ej: Venta producto X" value={form.descripcion} onChange={e=>set('descripcion',e.target.value)}/></div>
+          <div className="form-group"><label className="form-label">Monto (COP) *</label><input className="form-input" type="number" min="0" step="100" placeholder="0" value={form.monto} onChange={e=>set('monto',e.target.value)}/></div>
+          <div className="form-group"><label className="form-label">Fecha *</label><input className="form-input" type="date" value={form.fecha} onChange={e=>set('fecha',e.target.value)}/></div>
+        </div>
+        {needsPrest&&<div className="form-group" style={{marginBottom:'1rem'}}><label className="form-label">Condiciones (opcional)</label><input className="form-input" placeholder="Ej: Sin interés, plazo 6 meses" value={form.condiciones} onChange={e=>set('condiciones',e.target.value)}/></div>}
+
+        {needsGastoExtra&&(
+          <div className="form-group" style={{marginBottom:'1rem'}}>
+            <label className="form-label">¿Quién aporta a este gasto?</label>
+            <div style={{display:'flex',flexWrap:'wrap',gap:'0.5rem',marginTop:'0.25rem'}}>
+              {APORTANTES_OPC.map(a=>{
+                const lista = Array.isArray(form.aportantes)?form.aportantes:[];
+                const activo = lista.includes(a);
+                return (
+                  <button key={a} type="button" onClick={()=>toggleAportante(a)}
+                    style={{padding:'0.4rem 0.85rem',borderRadius:20,border:`1.5px solid ${activo?'var(--vino)':'var(--beige-dark)'}`,background:activo?'var(--vino)':'white',color:activo?'var(--gold-light)':'var(--text-mid)',fontSize:'0.78rem',cursor:'pointer',fontFamily:'Barlow',fontWeight:activo?600:400,transition:'all 0.2s'}}>
+                    {a}
+                  </button>
+                );
+              })}
+            </div>
+            {(Array.isArray(form.aportantes)&&form.aportantes.includes('Tercero'))&&(
+              <input className="form-input" style={{marginTop:'0.5rem'}} placeholder="Nombre del tercero (banco, persona, etc.)" value={form.terceroNombre} onChange={e=>set('terceroNombre',e.target.value)}/>
+            )}
+          </div>
+        )}
+
+        <div className="form-group" style={{marginBottom:'1.25rem'}}><label className="form-label">Notas adicionales</label><textarea className="form-textarea" placeholder="Observaciones opcionales..." value={form.notas} onChange={e=>set('notas',e.target.value)}/></div>
+        {error&&<div style={{color:'var(--vino)',fontSize:'0.8rem',marginBottom:'0.75rem',padding:'0.5rem 0.75rem',background:'#f5e8ea',borderLeft:'3px solid var(--vino)',borderRadius:2}}>{error}</div>}
+        <div style={{display:'flex',gap:'0.75rem'}}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>{saving?'⏳ Guardando...':editData?'✓ Actualizar':'+ Registrar'}</button>
+          {editData&&<button type="button" className="btn btn-ghost" onClick={()=>{setForm(emptyForm);onCancelEdit();}}>Cancelar</button>}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ─── Table ────────────────────────────────────────────────────────────────────
+// Formateador de fecha seguro
+function fechaSegura(f) {
+  if (!f) return '—';
+  const s = typeof f === 'string' ? f : String(f);
+  const d = new Date(s.length === 10 ? s + 'T12:00:00' : s);
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function TablaMovimientos({ movimientos, onEdit, onDelete }) {
+  const [filtroTipo, setFiltroTipo] = useState('todos');
+  const [filtroCat, setFiltroCat] = useState('todas');
+  const [filtroTipoGasto, setFiltroTipoGasto] = useState('todos');
+  const [filtroAportante, setFiltroAportante] = useState('todos');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+  const [confirmId, setConfirmId] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+
+  const filtered = movimientos.filter(m=>{
+    if(filtroTipo!=='todos'&&m.tipo!==filtroTipo) return false;
+    if(filtroCat!=='todas'&&m.categoria!==filtroCat) return false;
+    if(filtroTipoGasto!=='todos'&&m.tipoGasto!==filtroTipoGasto) return false;
+    if(filtroAportante!=='todos'){
+      const lista = Array.isArray(m.aportantes)?m.aportantes:(m.aportantes?m.aportantes.split(', '):[]);
+      if(!lista.includes(filtroAportante)) return false;
+    }
+    if(desde&&m.fecha<desde) return false;
+    if(hasta&&m.fecha>hasta) return false;
+    if(busqueda&&!m.descripcion.toLowerCase().includes(busqueda.toLowerCase())&&!(m.prestamista||'').toLowerCase().includes(busqueda.toLowerCase())) return false;
+    return true;
+  }).sort((a,b)=>b.fecha.localeCompare(a.fecha)||((b.creadoEn||'').localeCompare(a.creadoEn||''))||0);
+
+  const saldoFiltrado = filtered.reduce((s,m)=>(m.tipo==='ingreso'||m.tipo==='prestamo_recibido'?s+m.monto:s-m.monto),0);
+
+  return (
+    <div>
+      <div className="card" style={{marginBottom:'1.25rem'}}>
+        <div className="card-title">Filtros</div>
+        <div className="filters-bar">
+          <div className="filter-group"><div className="filter-label">Tipo</div><select className="filter-select" value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)}><option value="todos">Todos</option>{Object.entries(TIPO_META).map(([k,v])=><option key={k} value={k}>{v.emoji} {v.label}</option>)}</select></div>
+          <div className="filter-group"><div className="filter-label">Categoría</div><select className="filter-select" value={filtroCat} onChange={e=>setFiltroCat(e.target.value)}><option value="todas">Todas</option>{CATEGORIAS.map(c=><option key={c} value={c}>{c}</option>)}</select></div>
+          <div className="filter-group"><div className="filter-label">Tipo de gasto</div><select className="filter-select" value={filtroTipoGasto} onChange={e=>setFiltroTipoGasto(e.target.value)}><option value="todos">Todos</option><option value="Fijo">🔁 Fijo</option><option value="Variable">🔀 Variable</option></select></div>
+          <div className="filter-group"><div className="filter-label">Aportante</div><select className="filter-select" value={filtroAportante} onChange={e=>setFiltroAportante(e.target.value)}><option value="todos">Todos</option>{APORTANTES_OPC.map(a=><option key={a} value={a}>{a}</option>)}</select></div>
+          <div className="filter-group"><div className="filter-label">Desde</div><input className="filter-input" type="date" value={desde} onChange={e=>setDesde(e.target.value)}/></div>
+          <div className="filter-group"><div className="filter-label">Hasta</div><input className="filter-input" type="date" value={hasta} onChange={e=>setHasta(e.target.value)}/></div>
+          <div className="filter-group"><div className="filter-label">Buscar</div><input className="filter-input" placeholder="Descripción..." value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></div>
+          <button className="btn btn-ghost" onClick={()=>{setFiltroTipo('todos');setFiltroCat('todas');setFiltroTipoGasto('todos');setFiltroAportante('todos');setDesde('');setHasta('');setBusqueda('');}}>Limpiar</button>
+        </div>
+      </div>
+      <div className="card">
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}}>
+          <div className="card-title" style={{marginBottom:0,paddingBottom:0,border:'none'}}>
+            Movimientos <span style={{fontSize:'0.75rem',color:'var(--text-mid)',fontFamily:'Barlow',fontWeight:400}}>({filtered.length} de {movimientos.length})</span>
+          </div>
+          {filtered.length>0&&<div style={{textAlign:'right'}}><div style={{fontSize:'0.6rem',letterSpacing:'0.2em',color:'var(--text-mid)',textTransform:'uppercase'}}>Saldo filtrado</div><div style={{fontFamily:'Ribes',fontSize:'1.3rem',color:saldoFiltrado>=0?'#1a5c30':'var(--vino)',fontWeight:600}}>{formatCOP(saldoFiltrado)}</div></div>}
+        </div>
+        {filtered.length===0
+          ? <div className="empty-state"><div className="icon">📋</div><p>Sin movimientos para los filtros seleccionados.</p></div>
+          : <div className="table-wrapper"><table>
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Categoría / Gasto</th><th>Aportantes</th><th>Monto</th><th>Acciones</th></tr></thead>
+              <tbody>
+                {filtered.map(m=>(
+                  <React.Fragment key={m.id}>
+                    <tr className={`row-${m.tipo}`} style={{cursor:'pointer'}} onClick={()=>setExpanded(expanded===m.id?null:m.id)}>
+                      <td style={{whiteSpace:'nowrap',color:'var(--text-mid)',fontSize:'0.78rem'}}>{fechaSegura(m.fecha)}</td>
+                      <td><span className={`badge ${TIPO_META[m.tipo].badge}`}>{TIPO_META[m.tipo].emoji} {TIPO_META[m.tipo].label}</span></td>
+                      <td><div style={{fontWeight:500}}>{m.descripcion}</div>{m.prestamista&&<div style={{fontSize:'0.72rem',color:'var(--text-mid)'}}>👤 {m.prestamista}</div>}</td>
+                      <td style={{fontSize:'0.78rem',color:'var(--text-mid)'}}>
+                        <div>{m.categoria||'—'}</div>
+                        {m.tipoGasto&&<div style={{marginTop:'0.15rem'}}><span style={{background:'var(--beige-dark)',borderRadius:10,padding:'0.1rem 0.45rem',fontSize:'0.65rem',fontWeight:600}}>{m.tipoGasto==='Fijo'?'🔁':'🔀'} {m.tipoGasto}</span>{m.frecuencia&&<span style={{marginLeft:'0.3rem',opacity:0.75,fontSize:'0.65rem'}}>{m.frecuencia}</span>}</div>}
+                      </td>
+                      <td style={{fontSize:'0.75rem',color:'var(--text-mid)'}}>
+                        {(()=>{const lista=Array.isArray(m.aportantes)?m.aportantes:(m.aportantes?m.aportantes.split(', ').filter(Boolean):[]);return lista.length?lista.map(a=><span key={a} style={{display:'inline-block',background:'var(--beige-dark)',borderRadius:10,padding:'0.1rem 0.45rem',fontSize:'0.62rem',marginRight:'0.2rem',marginBottom:'0.2rem'}}>{a}</span>):<span style={{opacity:0.4}}>—</span>;})()}
+                      </td>
+                      <td><span className={TIPO_META[m.tipo].amount}>{m.tipo==='ingreso'||m.tipo==='prestamo_recibido'?'+':'-'}{formatCOP(m.monto)}</span></td>
+                      <td onClick={e=>e.stopPropagation()}><div style={{display:'flex',gap:'0.4rem'}}><button className="btn btn-ghost" style={{padding:'0.25rem 0.6rem',fontSize:'0.65rem'}} onClick={()=>onEdit(m)}>✏️</button><button className="btn btn-danger" onClick={()=>setConfirmId(m.id)}>🗑</button></div></td>
+                    </tr>
+                    {expanded===m.id&&(
+                      <tr style={{background:'rgba(107,31,42,0.03)'}}>
+                        <td colSpan={7} style={{padding:'0.75rem 1rem',fontSize:'0.8rem',color:'var(--text-mid)'}}>
+                          <div style={{display:'flex',flexWrap:'wrap',gap:'1rem'}}>
+                            {m.tipoGasto&&<span><strong>Tipo:</strong> {m.tipoGasto}</span>}
+                            {m.frecuencia&&<span><strong>Frecuencia:</strong> {m.frecuencia}</span>}
+                            {m.aportantes&&(Array.isArray(m.aportantes)?m.aportantes.join(', '):m.aportantes)&&(
+                              <span><strong>Aportantes:</strong> {Array.isArray(m.aportantes)?m.aportantes.join(', '):m.aportantes}{m.terceroNombre?` (${m.terceroNombre})`:''}</span>
+                            )}
+                            {m.condiciones&&<span><strong>Condiciones:</strong> {m.condiciones}</span>}
+                            {m.notas&&<span><strong>Notas:</strong> {m.notas}</span>}
+                            {!m.tipoGasto&&!m.frecuencia&&!m.aportantes?.length&&!m.condiciones&&!m.notas&&<span style={{opacity:0.5}}>Sin detalles adicionales.</span>}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table></div>
+        }
+      </div>
+      {confirmId&&<ConfirmModal msg="¿Eliminar este movimiento? Esta acción no se puede deshacer." onConfirm={()=>{onDelete(confirmId);setConfirmId(null);}} onCancel={()=>setConfirmId(null)}/>}
+    </div>
+  );
+}
+
+// ─── Export Panel ─────────────────────────────────────────────────────────────
+function ExportPanel({ movimientos, scriptUrl, onImport, onDisconnect }) {
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  const exportJSON = () => {
+    const blob = new Blob([JSON.stringify(movimientos,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`del-boske-${today()}.json`; a.click();
+  };
+  const exportCSV = () => {
+    const h = ['Fecha','Tipo','Descripción','Categoría','Monto','Prestamista','Condiciones','Notas'];
+    const rows = movimientos.map(m=>[m.fecha,TIPO_META[m.tipo].label,m.descripcion,m.categoria||'',m.monto,m.prestamista||'',m.condiciones||'',m.notas||'']);
+    const csv = [h,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`del-boske-${today()}.csv`; a.click();
+  };
+
+  const handleImport = async () => {
+    try {
+      const data = JSON.parse(importText);
+      if(!Array.isArray(data)) throw new Error('Debe ser un arreglo.');
+      setImportError(''); setShowConfirm(true);
+    } catch(e) { setImportError('JSON inválido: '+e.message); }
+  };
+
+  const confirmImport = async () => {
+    setShowConfirm(false); setImporting(true);
+    try {
+      const data = JSON.parse(importText).map(m=>({...m,id:m.id||genId(),creadoEn:m.creadoEn||new Date().toISOString()}));
+      await onImport(data);
+      setImportText('');
+    } catch(e) { setImportError('Error al importar: '+e.message); }
+    setImporting(false);
+  };
+
+  return (
+    <div>
+      <div className="card" style={{marginBottom:'1.5rem'}}>
+        <div className="card-title">Exportar datos</div>
+        <p style={{fontSize:'0.82rem',color:'var(--text-mid)',marginBottom:'1rem'}}>Los datos viven en tu Google Sheet. Estas opciones te dan copias locales adicionales.</p>
+        <div style={{display:'flex',gap:'0.75rem',flexWrap:'wrap'}}>
+          <button className="btn btn-primary" onClick={exportJSON}>⬇ Descargar JSON</button>
+          <button className="btn btn-secondary" onClick={exportCSV}>⬇ Descargar CSV</button>
+          <button className="btn btn-ghost" onClick={()=>navigator.clipboard.writeText(JSON.stringify(movimientos,null,2)).catch(()=>{})}>📋 Copiar JSON</button>
+        </div>
+        <p style={{fontSize:'0.72rem',color:'var(--text-mid)',marginTop:'0.75rem',opacity:0.7}}>{movimientos.length} movimiento{movimientos.length!==1?'s':''} en Google Sheets</p>
+      </div>
+
+      <div className="card" style={{marginBottom:'1.5rem'}}>
+        <div className="card-title">Importar respaldo</div>
+        <p style={{fontSize:'0.82rem',color:'var(--text-mid)',marginBottom:'1rem'}}>Pega un JSON previo para reemplazar todos los datos en Google Sheets.</p>
+        <textarea className="form-textarea" style={{minHeight:100,marginBottom:'0.75rem',fontFamily:'monospace',fontSize:'0.75rem'}} placeholder='[{"tipo":"ingreso",...}]' value={importText} onChange={e=>setImportText(e.target.value)}/>
+        {importError&&<div style={{color:'var(--vino)',fontSize:'0.78rem',marginBottom:'0.75rem'}}>{importError}</div>}
+        <button className="btn btn-secondary" onClick={handleImport} disabled={!importText.trim()||importing}>{importing?'⏳ Importando...':'Importar datos'}</button>
+        <p style={{fontSize:'0.7rem',color:'var(--vino)',marginTop:'0.6rem',opacity:0.8}}>⚠ Reemplaza todos los datos existentes en el Sheet.</p>
+      </div>
+
+      <div className="card">
+        <div className="card-title">Conexión</div>
+        <div style={{fontSize:'0.82rem',color:'var(--text-mid)',marginBottom:'0.5rem'}}>URL del Apps Script conectado:</div>
+        <div style={{fontFamily:'monospace',fontSize:'0.72rem',background:'var(--beige-dark)',padding:'0.5rem 0.75rem',borderRadius:2,wordBreak:'break-all',marginBottom:'1rem',color:'var(--text-dark)'}}>{scriptUrl}</div>
+        <button className="btn btn-ghost" onClick={onDisconnect}>Desconectar y reconfigurar</button>
+      </div>
+
+      {showConfirm&&<ConfirmModal msg="¿Confirmas importar? Se reemplazarán todos los datos en Google Sheets." onConfirm={confirmImport} onCancel={()=>setShowConfirm(false)}/>}
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
+function App() {
+  const [scriptUrl, setScriptUrl] = useState(() => localStorage.getItem(URL_KEY) || '');
+  const [movimientos, setMovimientos] = useState(() => loadCache());
+  const [syncStatus, setSyncStatus] = useState('cargando'); // cargando | conectado | sincronizando | error
+  const [tab, setTab] = useState('resumen');
+  const [editData, setEditData] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const showToast = msg => setToast(msg);
+
+  // Cargar datos al iniciar
+  useEffect(() => {
+    if (!scriptUrl) return;
+    setLoading(true);
+    setSyncStatus('sincronizando');
+    fetchAll(scriptUrl)
+      .then(data => {
+        setMovimientos(data);
+        saveCache(data);
+        setSyncStatus('conectado');
+      })
+      .catch(() => setSyncStatus('error'))
+      .finally(() => setLoading(false));
+  }, [scriptUrl]);
+
+  const handleConnected = (url) => {
+    localStorage.setItem(URL_KEY, url);
+    setScriptUrl(url);
+  };
+
+  const handleDisconnect = () => {
+    localStorage.removeItem(URL_KEY);
+    setScriptUrl('');
+    setMovimientos([]);
+    saveCache([]);
+  };
+
+  const refresh = async () => {
+    setSyncStatus('sincronizando');
+    try {
+      const data = await fetchAll(scriptUrl);
+      setMovimientos(data);
+      saveCache(data);
+      setSyncStatus('conectado');
+      showToast('Datos sincronizados ✓');
+    } catch { setSyncStatus('error'); showToast('Error al sincronizar'); }
+  };
+
+  const handleSave = async (m) => {
+    setSaving(true);
+    setSyncStatus('sincronizando');
+    try {
+      await saveOne(scriptUrl, m);
+      setMovimientos(prev => {
+        const idx = prev.findIndex(x => x.id === m.id);
+        const next = idx >= 0 ? prev.map((x,i) => i===idx ? m : x) : [m, ...prev];
+        saveCache(next);
+        return next;
+      });
+      setEditData(null);
+      setSyncStatus('conectado');
+      showToast(editData ? 'Movimiento actualizado ✓' : 'Movimiento guardado en Google Sheets ✓');
+    } catch(e) {
+      setSyncStatus('error');
+      showToast('Error al guardar: ' + e.message);
+    }
+    setSaving(false);
+  };
+
+  const handleDelete = async (id) => {
+    setSyncStatus('sincronizando');
+    try {
+      await deleteOne(scriptUrl, id);
+      setMovimientos(prev => { const next = prev.filter(m=>m.id!==id); saveCache(next); return next; });
+      setSyncStatus('conectado');
+      showToast('Movimiento eliminado ✓');
+    } catch(e) {
+      setSyncStatus('error');
+      showToast('Error al eliminar: ' + e.message);
+    }
+  };
+
+  const handleEdit = m => { setEditData(m); setTab('registrar'); window.scrollTo({top:0,behavior:'smooth'}); };
+
+  const handleImport = async (data) => {
+    setSyncStatus('sincronizando');
+    try {
+      await importAll(scriptUrl, data);
+      setMovimientos(data);
+      saveCache(data);
+      setSyncStatus('conectado');
+      showToast(`${data.length} movimientos importados a Google Sheets ✓`);
+    } catch(e) {
+      setSyncStatus('error');
+      showToast('Error al importar: ' + e.message);
+      throw e;
+    }
+  };
+
+  if (!scriptUrl) return <SetupScreen onSave={handleConnected} />;
+
+  const syncLabels = {
+    conectado:     { cls: 'conectado',     dot: '●', label: 'Sincronizado' },
+    sincronizando: { cls: 'sincronizando', dot: '●', label: 'Sincronizando…', pulse: true },
+    error:         { cls: 'error',         dot: '●', label: 'Error de conexión' },
+    cargando:      { cls: 'sincronizando', dot: '●', label: 'Cargando…', pulse: true },
+  };
+  const sy = syncLabels[syncStatus] || syncLabels.conectado;
+
+  const TABS = [
+    {id:'resumen',label:'Resumen'},{id:'registrar',label:'Registrar'},
+    {id:'movimientos',label:'Movimientos'},{id:'graficas',label:'Gráficas'},{id:'exportar',label:'Exportar'},
+  ];
+
+  return (
+    <div>
+      <header className="app-header">
+        <div>
+          <div className="logo-text">Del Boske</div>
+          <div className="logo-sub">Contabilidad · Sistema de gestión</div>
+        </div>
+        <div className="header-right">
+          <div className="header-date">{new Date().toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+          <span className={`sync-badge ${sy.cls}`} onClick={refresh} title="Clic para sincronizar">
+            <span className={sy.pulse?'pulse':undefined}>{sy.dot}</span> {sy.label}
+          </span>
+        </div>
+      </header>
+
+      <nav className="nav-tabs">
+        {TABS.map(t=><div key={t.id} className={`nav-tab${tab===t.id?' active':''}`} onClick={()=>setTab(t.id)}>{t.label}</div>)}
+      </nav>
+
+      <div className="main-content">
+        {tab==='resumen'&&(
+          <div>
+            <SummaryCards movimientos={movimientos}/>
+            <div className="charts-grid">
+              <GastosPorCategoria movimientos={movimientos}/>
+              <TendenciaMensual movimientos={movimientos}/>
+            </div>
+            {movimientos.length===0&&!loading&&(
+              <div className="card" style={{textAlign:'center',padding:'3rem',marginTop:'1.5rem'}}>
+                <div style={{fontSize:'3rem',marginBottom:'1rem'}}>✨</div>
+                <div style={{fontFamily:'Ribes',fontSize:'1.5rem',color:'var(--vino)',marginBottom:'0.5rem'}}>Bienvenida, Del Boske</div>
+                <p style={{fontSize:'0.85rem',color:'var(--text-mid)',marginBottom:'1.5rem'}}>Tu Google Sheet está conectado. Registra tu primer movimiento para comenzar.</p>
+                <button className="btn btn-primary" onClick={()=>setTab('registrar')}>+ Registrar primer movimiento</button>
+              </div>
+            )}
+          </div>
+        )}
+        {tab==='registrar'&&(
+          <div>
+            <FormMovimiento onSave={handleSave} editData={editData} onCancelEdit={()=>setEditData(null)} saving={saving}/>
+            {movimientos.length>0&&(
+              <div style={{marginTop:'0.5rem'}}>
+                <div style={{fontSize:'0.75rem',color:'var(--text-mid)',marginBottom:'0.75rem'}}>Últimos 5 movimientos:</div>
+                {[...movimientos].sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.creadoEn||'').localeCompare(a.creadoEn||'')).slice(0,5).map(m=>(
+                  <div key={m.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'0.6rem 0.85rem',background:'white',border:'1px solid var(--beige-dark)',borderRadius:2,marginBottom:'0.4rem'}}>
+                    <div><span className={`badge ${TIPO_META[m.tipo].badge}`} style={{marginRight:'0.5rem'}}>{TIPO_META[m.tipo].emoji}</span><span style={{fontSize:'0.82rem'}}>{m.descripcion}</span><span style={{fontSize:'0.7rem',color:'var(--text-mid)',marginLeft:'0.5rem'}}>{m.fecha}</span></div>
+                    <span className={TIPO_META[m.tipo].amount} style={{fontSize:'0.9rem'}}>{formatCOP(m.monto)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {tab==='movimientos'&&<TablaMovimientos movimientos={movimientos} onEdit={handleEdit} onDelete={handleDelete}/>}
+        {tab==='graficas'&&(
+          <div>
+            <SummaryCards movimientos={movimientos}/>
+            <div className="charts-grid">
+              <GastosPorCategoria movimientos={movimientos}/>
+              <TendenciaMensual movimientos={movimientos}/>
+            </div>
+            {movimientos.some(m=>m.tipo==='prestamo_recibido')&&(
+              <div className="card" style={{marginTop:'1.5rem'}}>
+                <div className="card-title">Detalle préstamos recibidos</div>
+                <div className="table-wrapper"><table>
+                  <thead><tr><th>Fecha</th><th>Prestamista</th><th>Descripción</th><th>Condiciones</th><th>Monto</th></tr></thead>
+                  <tbody>{movimientos.filter(m=>m.tipo==='prestamo_recibido').sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(m=>(
+                    <tr key={m.id} className="row-prestamo_recibido">
+                      <td style={{fontSize:'0.78rem',color:'var(--text-mid)'}}>{fechaSegura(m.fecha)}</td>
+                      <td style={{fontWeight:500}}>{m.prestamista||'—'}</td>
+                      <td>{m.descripcion}</td>
+                      <td style={{fontSize:'0.78rem',color:'var(--text-mid)'}}>{m.condiciones||'—'}</td>
+                      <td><span className="amount-prestamo_recibido">+{formatCOP(m.monto)}</span></td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              </div>
+            )}
+          </div>
+        )}
+        {tab==='exportar'&&<ExportPanel movimientos={movimientos} scriptUrl={scriptUrl} onImport={handleImport} onDisconnect={handleDisconnect}/>}
+      </div>
+
+      {loading&&(
+        <div className="loading-overlay">
+          <div className="spinner"/>
+          <div style={{fontFamily:'Averia Libre',color:'var(--vino)',fontSize:'1rem'}}>Cargando desde Google Sheets…</div>
+        </div>
+      )}
+
+      {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
